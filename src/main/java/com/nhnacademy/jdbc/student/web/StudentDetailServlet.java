@@ -62,8 +62,6 @@ public class StudentDetailServlet extends HttpServlet {
 
         resp.setStatus(HttpServletResponse.SC_NO_CONTENT);
     }
-
-    // doPost에서는 삭제를 처리하지 않습니다.
 }
 
 

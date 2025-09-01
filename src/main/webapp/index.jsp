@@ -7,7 +7,7 @@
 </head>
 <body>
 <h1>Welcome</h1>
-<p><a href="${pageContext.request.contextPath}/students">학생 목록으로</a></p>
+<p><a href="/students">학생 목록으로</a></p>
 </body>
 </html>
 
