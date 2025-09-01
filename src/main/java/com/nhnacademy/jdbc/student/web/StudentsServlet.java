@@ -2,9 +2,8 @@ package com.nhnacademy.jdbc.student.web;
 
 import com.nhnacademy.jdbc.common.Page;
 import com.nhnacademy.jdbc.student.domain.Student;
-import com.nhnacademy.jdbc.student.repository.StudentRepository;
-import com.nhnacademy.jdbc.student.repository.impl.StudentRepositoryImpl;
-import com.nhnacademy.jdbc.util.DbUtils;
+import com.nhnacademy.jdbc.student.service.StudentService;
+import com.nhnacademy.jdbc.student.service.impl.StudentServiceImpl;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -12,12 +11,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
-import java.sql.Connection;
 
 @WebServlet(name = "studentsServlet", urlPatterns = "/students")
 public class StudentsServlet extends HttpServlet {
 
-    private final StudentRepository studentRepository = new StudentRepositoryImpl();
+    private final StudentService studentService = new StudentServiceImpl();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
@@ -27,22 +25,17 @@ public class StudentsServlet extends HttpServlet {
         int page = parseIntOrDefault(req.getParameter("page"), 1);
         int size = parseIntOrDefault(req.getParameter("size"), 10);
 
-        try (Connection connection = DbUtils.getDataSource().getConnection()) {
-            Page<Student> result = studentRepository.findAll(connection, page, size);
+        Page<Student> result = studentService.getStudents(page, size);
+        long total = result.getTotalCount();
+        long totalPages = (total + size - 1) / size;
 
-            long total = result.getTotalCount();
-            long totalPages = (total + size - 1) / size;
+        req.setAttribute("students", result.getContent());
+        req.setAttribute("page", page);
+        req.setAttribute("size", size);
+        req.setAttribute("total", total);
+        req.setAttribute("totalPages", totalPages);
 
-            req.setAttribute("students", result.getContent());
-            req.setAttribute("page", page);
-            req.setAttribute("size", size);
-            req.setAttribute("total", total);
-            req.setAttribute("totalPages", totalPages);
-
-            req.getRequestDispatcher("/WEB-INF/views/students.jsp").forward(req, resp);
-        } catch (Exception e) {
-            throw new ServletException(e);
-        }
+        req.getRequestDispatcher("/WEB-INF/views/students.jsp").forward(req, resp);
     }
 
     @Override
@@ -67,12 +60,7 @@ public class StudentsServlet extends HttpServlet {
         }
 
         Student student = new Student(id, name, Student.GENDER.valueOf(genderParam), age);
-
-        try (Connection connection = DbUtils.getDataSource().getConnection()) {
-            studentRepository.save(connection, student);
-        } catch (Exception e) {
-            throw new ServletException(e);
-        }
+        studentService.createStudent(student);
 
         resp.sendRedirect(req.getContextPath() + "/students");
     }
